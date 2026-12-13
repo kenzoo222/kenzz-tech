@@ -22,6 +22,10 @@ const errors = {
   stale: 'اللابتوب اتعدّل من جهاز تاني. حدّثنا القائمة. افتح اللابتوب وحاول تاني.',
   limit: 'وصلت للحد الأقصى من الأجهزة.',
   forbidden: 'الطلب اترفض. حدّث الصفحة وحاول تاني.',
+  bad_type: 'الصورة لازم تكون JPG أو PNG أو WebP.',
+  too_large: 'الصورة كبيرة أوي. جرّب صورة أصغر.',
+  bad_body: 'مش عارفين نرفع الصورة. جرّب تاني.',
+  missing_file: 'اختَر صورة الأول.',
 };
 const message = (e) => errors[e && e.message] || errors.unavailable;
 
@@ -239,6 +243,8 @@ function edit(p) {
     f.visible.checked = true;
   }
   photo(p && p.photo ? p.photo : '');
+  $('upload-note').hidden = true;
+  $('upload-note').textContent = '';
   $('editor').showModal();
 }
 
@@ -248,7 +254,9 @@ function photo(src) {
   if (state.image) im.src = '/' + state.image;
   else im.removeAttribute('src');
   im.hidden = !state.image;
-  $('selected-label').textContent = state.image ? (state.photos[state.image] || state.image) : 'لم تختر صورة';
+  $('selected-label').textContent = state.image
+    ? (state.photos[state.image] || (/^api\/img\//.test(state.image) ? 'صورة من جهازك' : state.image))
+    : 'لم تختر صورة';
 }
 
 function gallery() {
@@ -266,6 +274,82 @@ function gallery() {
   }));
   $('picker').showModal();
 }
+
+/* ---------- a photo from the phone or the computer ---------- */
+const MAX_SIDE = 1600, TARGET_BYTES = 700000, HARD_BYTES = 1048576;
+const toBlob = (canvas, quality) => new Promise((resolve, reject) =>
+  canvas.toBlob((b) => (b ? resolve(b) : reject(Error('encode'))), 'image/jpeg', quality));
+
+function decode(file) {
+  const fallback = () => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(Error('decode')); };
+    im.src = url;
+  });
+  return window.createImageBitmap ? createImageBitmap(file).catch(fallback) : fallback();
+}
+
+async function shrink(file) {
+  const src = await decode(file);
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+  if (!w || !h) throw Error('decode');
+  const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(w * scale));
+  canvas.height = Math.max(1, Math.round(h * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+  let quality = 0.86, blob = await toBlob(canvas, quality);
+  while (blob.size > TARGET_BYTES && quality > 0.5) {
+    quality -= 0.1;
+    blob = await toBlob(canvas, quality);
+  }
+  return blob;
+}
+
+async function prepare(file) {
+  const plain = /^image\/(jpeg|png|webp)$/i.test(file.type);
+  if (plain && file.size <= 500000) return file;
+  try {
+    return await shrink(file);
+  } catch (e) {
+    if (plain) return file;
+    throw Error('bad_type');
+  }
+}
+
+async function uploadFromDevice(file) {
+  const note = $('upload-note'), button = $('upload-photo');
+  note.hidden = false;
+  note.textContent = 'بنجهّز الصورة…';
+  button.disabled = true;
+  try {
+    const body = await prepare(file);
+    if (body.size > HARD_BYTES) throw Error('too_large');
+    note.textContent = 'بنرفع الصورة…';
+    const form = new FormData();
+    form.append('file', body, body === file ? (file.name || 'photo.jpg') : 'photo.jpg');
+    const response = await fetch('/api/admin/upload', { method: 'POST', body: form, credentials: 'same-origin' });
+    const data = await response.json().catch(() => ({ error: 'unavailable' }));
+    if (!response.ok) throw Error(data.error || 'unavailable');
+    photo(data.path);
+    note.textContent = 'اترفعت الصورة ✓';
+  } catch (e) {
+    note.textContent = errors[e && e.message] || errors.unavailable;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$('upload-photo').onclick = () => $('photo-file').click();
+$('photo-file').onchange = (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (file) uploadFromDevice(file);
+};
 
 // Accepts Arabic-Indic digits and thousands separators; shop prices are whole pounds.
 function price(raw) {

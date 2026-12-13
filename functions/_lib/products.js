@@ -1,5 +1,7 @@
 // Product field rules shared by the public list and the admin endpoints.
 
+import { isUploaded } from './images.js';
+
 export const CPUS = ['i3', 'i5', 'i7', 'i9', 'Ryzen'];
 
 // Photos that ship with the site. The picker offers exactly these.
@@ -48,7 +50,7 @@ export const PHOTO_TITLES = {
 };
 
 export function isPhoto(path) {
-  return typeof path === 'string' && PHOTOS.indexOf(path) > -1;
+  return typeof path === 'string' && (PHOTOS.indexOf(path) > -1 || isUploaded(path));
 }
 
 export function parsePhotos(raw) {
