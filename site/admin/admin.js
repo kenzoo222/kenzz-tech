@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const authForm = $('auth-form'), productForm = $('product-form');
 
-const state = { products: [], photos: {}, setup: false, busy: false, edit: null, image: '', deleting: null };
+const state = { products: [], photos: {}, setup: false, busy: false, edit: null, image: '', extras: [], pickTarget: 'main', deleting: null };
 
 const num = new Intl.NumberFormat('ar-EG');
 const egp = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 });
@@ -243,8 +243,12 @@ function edit(p) {
     f.visible.checked = true;
   }
   photo(p && p.photo ? p.photo : '');
+  state.extras = p && Array.isArray(p.photos) ? p.photos.slice() : [];
+  renderExtras();
   $('upload-note').hidden = true;
   $('upload-note').textContent = '';
+  $('gallery-note').hidden = true;
+  $('gallery-note').textContent = '';
   $('editor').showModal();
 }
 
@@ -259,10 +263,13 @@ function photo(src) {
     : 'لم تختر صورة';
 }
 
-function gallery() {
+function gallery(target) {
+  state.pickTarget = target === 'gallery' ? 'gallery' : 'main';
+  $('photo-title').textContent = state.pickTarget === 'gallery' ? 'مكتبة الصور — ضيف للمعرض' : 'مكتبة الصور';
   $('photo-grid').replaceChildren(...Object.entries(state.photos).map(([src, title]) => {
     const b = action('', null, () => {
-      photo(src);
+      if (state.pickTarget === 'gallery') addExtra(src);
+      else photo(src);
       $('picker').close();
     });
     const im = node('img');
@@ -273,6 +280,58 @@ function gallery() {
     return b;
   }));
   $('picker').showModal();
+}
+
+/* ---------- the extra gallery photos ---------- */
+function labelFor(path) {
+  return state.photos[path] || (/^api\/img\//.test(path) ? 'من جهازك' : path);
+}
+
+function renderExtras() {
+  const list = $('gallery-list');
+  if (!state.extras.length) {
+    list.replaceChildren(node('p', 'empty hint', 'مفيش صور إضافية. ارفع صورة أو اختار من المكتبة.'));
+    return;
+  }
+  list.replaceChildren(...state.extras.map((path) => {
+    const fig = node('figure', 'shot');
+    const im = node('img');
+    im.src = '/' + path;
+    im.alt = labelFor(path);
+    im.loading = 'lazy';
+    const drop = node('button', 'drop', '×');
+    drop.type = 'button';
+    drop.title = 'شيل الصورة';
+    drop.setAttribute('aria-label', 'شيل ' + labelFor(path) + ' من المعرض');
+    drop.onclick = () => {
+      state.extras = state.extras.filter((x) => x !== path);
+      renderExtras();
+    };
+    fig.append(im, drop);
+    return fig;
+  }));
+}
+
+function addExtra(path) {
+  if (!path) return;
+  if (path === state.image) {
+    showGalleryNote('الصورة دي هي الصورة الأساسية بالفعل.', true);
+    return;
+  }
+  if (state.extras.indexOf(path) >= 0) {
+    showGalleryNote('الصورة دي موجودة في المعرض.', true);
+    return;
+  }
+  state.extras.push(path);
+  renderExtras();
+  showGalleryNote('اتضافت للمعرض. اضغط "حفظ اللابتوب" علشان تتحفظ.', false);
+}
+
+function showGalleryNote(text, isError) {
+  const el = $('gallery-note');
+  el.hidden = false;
+  el.textContent = text;
+  el.classList.toggle('is-error', Boolean(isError));
 }
 
 /* ---------- a photo from the phone or the computer ---------- */
@@ -321,8 +380,10 @@ async function prepare(file) {
   }
 }
 
-async function uploadFromDevice(file) {
-  const note = $('upload-note'), button = $('upload-photo');
+async function uploadFromDevice(file, target) {
+  const toGallery = target === 'gallery';
+  const note = toGallery ? $('gallery-note') : $('upload-note');
+  const button = toGallery ? $('gallery-upload') : $('upload-photo');
   note.hidden = false;
   note.textContent = 'بنجهّز الصورة…';
   button.disabled = true;
@@ -335,7 +396,8 @@ async function uploadFromDevice(file) {
     const response = await fetch('/api/admin/upload', { method: 'POST', body: form, credentials: 'same-origin' });
     const data = await response.json().catch(() => ({ error: 'unavailable' }));
     if (!response.ok) throw Error(data.error || 'unavailable');
-    photo(data.path);
+    if (toGallery) addExtra(data.path);
+    else photo(data.path);
     note.textContent = 'اترفعت الصورة ✓';
   } catch (e) {
     note.textContent = errors[e && e.message] || errors.unavailable;
@@ -348,8 +410,15 @@ $('upload-photo').onclick = () => $('photo-file').click();
 $('photo-file').onchange = (e) => {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
-  if (file) uploadFromDevice(file);
+  if (file) uploadFromDevice(file, 'main');
 };
+$('gallery-upload').onclick = () => $('gallery-file').click();
+$('gallery-file').onchange = (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (file) uploadFromDevice(file, 'gallery');
+};
+$('gallery-library').onclick = () => gallery('gallery');
 
 // Accepts Arabic-Indic digits and thousands separators; shop prices are whole pounds.
 function price(raw) {
@@ -402,6 +471,7 @@ productForm.addEventListener('submit', async (e) => {
     price: price(f.price.value),
     old_price: f.old_price.value.trim() ? price(f.old_price.value) : null,
     photo: state.image || null,
+    photos: state.extras.filter((x) => x && x !== state.image),
     visible: f.visible.checked,
   };
   if (!data.name) return showText('edit-error', 'اكتب اسم اللابتوب.');
@@ -428,7 +498,7 @@ $('delete-cancel').onclick = () => $('delete-dialog').close();
 $('close-edit').onclick = () => $('editor').close();
 $('close-picker').onclick = () => $('picker').close();
 $('add').onclick = () => edit(null);
-$('pick-photo').onclick = gallery;
+$('pick-photo').onclick = () => gallery('main');
 $('search').oninput = render;
 $('brand-filter').onchange = render;
 

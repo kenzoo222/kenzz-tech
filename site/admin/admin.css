@@ -45,6 +45,11 @@ dialog::backdrop{background:rgba(35,5,55,.62)}
 .photo-picked{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;padding:7px;gap:9px;margin-top:4px}
 .photo-picked span{flex:1;font-size:.84rem;overflow-wrap:anywhere}
 .photo-picked button{padding:5px 8px;white-space:nowrap;font-size:.82rem}.upload-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:7px}.upload-row button{padding:5px 8px;white-space:nowrap;font-size:.82rem}.upload-row .hint{margin:0}
+.gallery-list{display:flex;flex-wrap:wrap;gap:9px;margin-top:7px}
+.gallery-list .shot{position:relative;margin:0;width:84px}
+.gallery-list img{width:84px;height:60px;object-fit:cover;border-radius:9px;border:1px solid var(--line);display:block;background:var(--soft)}
+.gallery-list .drop{position:absolute;inset-block-start:-7px;inset-inline-start:-7px;width:22px;height:22px;border-radius:999px;padding:0;font-size:13px;line-height:1;display:grid;place-items:center;border:0;background:#b42318;color:#fff}
+.gallery-list .empty{margin:0;font-size:.84rem}
 #photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 #photo-grid button{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:start;padding:5px;overflow-wrap:anywhere;font-size:.8rem;border:1px solid var(--line)}
 #photo-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:var(--soft)}

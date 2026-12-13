@@ -1,6 +1,6 @@
 // Add a product.
 import { json, fail, requireSession, sameOrigin, readJson, nowIso } from '../../../_lib/core.js';
-import { validateProduct, listAll } from '../../../_lib/products.js';
+import { validateProduct, listAll, isPhoto } from '../../../_lib/products.js';
 
 function newId() {
   return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -23,7 +23,8 @@ export async function onRequestPost({ request, env }) {
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).bind(
       id, (max ? max.m : 0) + 1, p.name, p.cpu, p.gen, p.ram, p.ssd, p.gpu, p.qty, p.price,
-      p.old_price, p.icon, p.photo, '[]', p.visible, nowIso()
+      p.old_price, p.icon, p.photo,
+      JSON.stringify(Array.isArray(body.photos) ? body.photos.filter(isPhoto) : []), p.visible, nowIso()
     ).run();
     return json({ ok: true, id, products: await listAll(env) });
   } catch (e) {

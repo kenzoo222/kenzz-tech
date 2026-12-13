@@ -1,6 +1,6 @@
 // Update, hide/show or delete one product.
 import { json, fail, requireSession, sameOrigin, readJson, nowIso } from '../../../_lib/core.js';
-import { validateProduct, listAll, isPhoto } from '../../../_lib/products.js';
+import { validateProduct, listAll, isPhoto, parsePhotos } from '../../../_lib/products.js';
 import { dropImage } from '../../../_lib/images.js';
 
 async function load(env, id) {
@@ -20,7 +20,9 @@ export async function onRequestPut({ request, env, params }) {
     if (!row) return fail('invalid', 404);
     if (body.updated && body.updated !== row.updated) return fail('stale', 409);
     const current = await env.DB.prepare('SELECT photo, photos FROM products WHERE id = ?').bind(params.id).first();
-    const photos = Array.isArray(body.photos) ? JSON.stringify(body.photos.filter(isPhoto)) : (current ? current.photos : '[]');
+    const beforePhotos = current ? parsePhotos(current.photos) : [];
+    const nextPhotos = Array.isArray(body.photos) ? body.photos.filter(isPhoto) : beforePhotos;
+    const photos = JSON.stringify(nextPhotos);
     const before = current ? current.photo : '';
     await env.DB.prepare(
       'UPDATE products SET name = ?, cpu = ?, gen = ?, ram = ?, ssd = ?, gpu = ?, qty = ?, price = ?, ' +
@@ -30,6 +32,10 @@ export async function onRequestPut({ request, env, params }) {
       photos, p.visible, nowIso(), params.id
     ).run();
     if (before && before !== p.photo) await dropImage(env, before);
+    // an extra photo he removed goes too, once nothing else points at it
+    for (const old of beforePhotos) {
+      if (nextPhotos.indexOf(old) < 0 && old !== p.photo) await dropImage(env, old);
+    }
     return json({ ok: true, products: await listAll(env) });
   } catch (e) {
     return fail('unavailable', 503);
@@ -66,9 +72,12 @@ export async function onRequestDelete({ request, env, params }) {
     const row = await load(env, params.id);
     if (!row) return fail('invalid', 404);
     if (body && body.updated && body.updated !== row.updated) return fail('stale', 409);
-    const before = await env.DB.prepare('SELECT photo FROM products WHERE id = ?').bind(params.id).first();
+    const before = await env.DB.prepare('SELECT photo, photos FROM products WHERE id = ?').bind(params.id).first();
     await env.DB.prepare('DELETE FROM products WHERE id = ?').bind(params.id).run();
-    if (before) await dropImage(env, before.photo);
+    if (before) {
+      await dropImage(env, before.photo);
+      for (const old of parsePhotos(before.photos)) await dropImage(env, old);
+    }
     return json({ ok: true, products: await listAll(env) });
   } catch (e) {
     return fail('unavailable', 503);

@@ -118,6 +118,15 @@
       <div class="photo-picked"><img id="selected-photo" width="84" height="60" alt="" hidden><span id="selected-label">لم تختر صورة</span><button id="pick-photo" type="button" class="outline">اختيار صورة</button></div>
       <div class="upload-row"><button id="upload-photo" type="button" class="outline">⬆ ارفع صورة من جهازك</button><input id="photo-file" type="file" accept="image/*" hidden><span id="upload-note" class="hint" role="status" hidden></span></div>
     </div>
+    <div><span class="field-name">صور إضافية (معرض اللابتوب)</span>
+      <div class="gallery-list" id="gallery-list"></div>
+      <div class="upload-row">
+        <button id="gallery-upload" type="button" class="outline">⬆ ارفع صورة للمعرض</button>
+        <button id="gallery-library" type="button" class="outline">من المكتبة</button>
+        <input id="gallery-file" type="file" accept="image/*" hidden>
+        <span id="gallery-note" class="hint" role="status" hidden></span>
+      </div>
+    </div>
     <label class="check"><input name="visible" type="checkbox"> ظاهر للزوار على الموقع</label>
     <div class="save-bar"><p id="edit-error" class="alert" role="alert" hidden></p><button id="save" class="primary" type="submit">حفظ اللابتوب</button></div>
   </form>
