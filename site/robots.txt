@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kenzz-tech.pages.dev/sitemap.xml
