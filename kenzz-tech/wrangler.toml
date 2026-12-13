@@ -1,0 +1,8 @@
+name = "kenzz-tech"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "./site"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kenzz-tech"
+database_id = "3d9887ad-1209-455f-bc8c-70f7ca4b1d55"

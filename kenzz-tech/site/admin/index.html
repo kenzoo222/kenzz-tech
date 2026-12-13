@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#8e27cf">
+<title>إدارة اللابتوبات | Kenzz Tech</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/admin.js" defer></script>
+<script src="/admin/orders.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="top-inner"><div class="brand"><img src="/logo.png" width="44" height="44" alt=""><div><strong dir="ltr">KENZZ TECH</strong><div class="subbrand">لوحة الإدارة</div></div></div><a href="/" target="_blank" rel="noopener" class="site-link">الموقع ↗</a></div></header>
+<main>
+<p id="loading" class="note" role="status">جارٍ تحميل لوحة الإدارة…</p>
+
+<section id="auth" class="panel auth" hidden aria-labelledby="auth-title">
+  <p class="eyebrow">إدارة كينز تك</p>
+  <h1 id="auth-title">تسجيل الدخول</h1>
+  <p id="auth-intro" class="muted">سجّل الدخول لتعديل اللابتوبات والأسعار.</p>
+  <form id="auth-form" class="fields">
+    <label id="code-field" hidden>رمز التفعيل لمرة واحدة
+      <input name="code" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" placeholder="XXXX-XXXX-XXXX">
+    </label>
+    <label>البريد الإلكتروني
+      <input type="email" name="email" dir="ltr" autocomplete="username" maxlength="254" required placeholder="name@example.com">
+    </label>
+    <label>كلمة المرور
+      <input type="password" name="password" dir="ltr" autocomplete="current-password" maxlength="200" required aria-describedby="password-help">
+    </label>
+    <p id="password-help" class="hint" hidden>اختر كلمة مرور من ١٢ حرفًا أو أكثر، واحفظها في مدير كلمات المرور.</p>
+    <button id="auth-submit" class="primary" type="submit">دخول</button>
+    <p id="auth-error" class="alert" role="alert" hidden></p>
+  </form>
+</section>
+
+<section id="dashboard" aria-labelledby="list-title" hidden>
+  <nav class="tabs" role="tablist" aria-label="أقسام لوحة الإدارة">
+    <button class="tab is-on" id="tab-products" type="button" role="tab" aria-selected="true" aria-controls="products-view">اللابتوبات</button>
+    <button class="tab" id="tab-orders" type="button" role="tab" aria-selected="false" aria-controls="orders-view">الطلبات</button>
+  </nav>
+  <div id="products-view" role="tabpanel" aria-labelledby="tab-products">
+  <div class="intro">
+    <p class="eyebrow">لوحة الإدارة</p>
+    <h1 id="list-title" tabindex="-1">إدارة اللابتوبات</h1>
+    <p class="muted">عدّل الأجهزة والأسعار والكميات والصور. أي حفظ يظهر على الموقع عند فتحه أو تحديثه.</p>
+  </div>
+  <div class="toolbar">
+    <button class="primary" id="add" type="button">＋ إضافة لابتوب</button>
+    <button id="logout" class="outline" type="button">خروج</button>
+  </div>
+  <div class="filters">
+    <label>الماركة<select id="brand-filter"><option value="">كل الماركات</option><option value="Dell">Dell</option><option value="HP">HP</option><option value="Lenovo">Lenovo</option></select></label>
+    <label>ابحث<input id="search" type="search" placeholder="اسم اللابتوب" autocomplete="off"></label>
+  </div>
+  <p id="list-summary" class="hint"></p>
+  <p id="feedback" role="status" class="flash" hidden></p>
+  <ul id="products"></ul>
+  </div>
+
+  <div id="orders-view" role="tabpanel" aria-labelledby="tab-orders" hidden>
+    <div class="intro">
+      <p class="eyebrow">لوحة الإدارة</p>
+      <h1 id="orders-title" tabindex="-1">الطلبات</h1>
+      <p class="muted">كل طلب من الموقع بيتسجل هنا لحظة الإرسال، قبل ما واتساب يفتح.</p>
+    </div>
+    <div class="filters orders-filters">
+      <label>ابحث بالاسم أو الموبايل<input id="o-search" type="search" placeholder="اسم العميل أو رقم الموبايل" autocomplete="off"></label>
+      <label>الحالة<select id="o-status">
+        <option value="">كل الحالات</option>
+        <option value="new">جديد</option>
+        <option value="confirmed">تم التأكيد</option>
+        <option value="delivered">تم التسليم</option>
+        <option value="cancelled">ملغي</option>
+      </select></label>
+      <label>من تاريخ<input id="o-from" type="date" dir="ltr"></label>
+      <label>إلى تاريخ<input id="o-to" type="date" dir="ltr"></label>
+    </div>
+    <div class="toolbar">
+      <a class="linkbtn" id="o-export" href="/api/admin/orders/export" download>⬇ تحميل CSV</a>
+      <button id="o-reset" class="outline" type="button">مسح الفلاتر</button>
+    </div>
+    <p id="o-summary" class="hint"></p>
+    <p id="o-feedback" role="status" class="flash" hidden></p>
+    <ul id="orders"></ul>
+  </div>
+</section>
+</main>
+
+<dialog id="editor" aria-labelledby="edit-title"><section class="dialog-inner">
+  <div class="dialog-head"><h2 id="edit-title">تعديل اللابتوب</h2><button id="close-edit" type="button" class="outline" aria-label="إغلاق">✕</button></div>
+  <form id="product-form" class="fields">
+    <label>اسم اللابتوب<input name="name" required maxlength="120" dir="auto" placeholder="Dell Latitude 7320"></label>
+    <div class="columns">
+      <label>المعالج<select name="cpu" required>
+        <option value="i5">Core i5</option><option value="i7">Core i7</option><option value="i3">Core i3</option>
+        <option value="i9">Core i9</option><option value="Ryzen">AMD Ryzen</option>
+      </select></label>
+      <label>الجيل<input name="gen" type="number" inputmode="numeric" min="1" max="99" required dir="ltr"></label>
+    </div>
+    <div class="columns">
+      <label>الرام (GB)<input name="ram" type="number" inputmode="numeric" min="1" max="256" required dir="ltr"></label>
+      <label>الهارد SSD (GB)<input name="ssd" type="number" inputmode="numeric" min="8" max="8192" required dir="ltr"></label>
+    </div>
+    <label>كارت الشاشة<input name="gpu" required maxlength="24" dir="ltr" list="gpu-options" placeholder="INTEL">
+      <datalist id="gpu-options"><option value="INTEL"></option><option value="AMD"></option><option value="VGA"></option><option value="2 GB"></option><option value="4 GB"></option><option value="6 GB"></option></datalist>
+    </label>
+    <div class="columns">
+      <label>الكمية المتاحة<input name="qty" type="number" inputmode="numeric" min="0" max="9999" required dir="ltr"></label>
+      <label>السعر (ج.م)<input name="price" type="text" inputmode="numeric" required dir="ltr" maxlength="10"></label>
+    </div>
+    <label>السعر قبل الخصم (ج.م)<input name="old_price" type="text" inputmode="numeric" dir="ltr" maxlength="10" placeholder="اختياري"></label>
+    <div><span class="field-name">صورة اللابتوب</span>
+      <div class="photo-picked"><img id="selected-photo" width="84" height="60" alt="" hidden><span id="selected-label">لم تختر صورة</span><button id="pick-photo" type="button" class="outline">اختيار صورة</button></div>
+    </div>
+    <label class="check"><input name="visible" type="checkbox"> ظاهر للزوار على الموقع</label>
+    <div class="save-bar"><p id="edit-error" class="alert" role="alert" hidden></p><button id="save" class="primary" type="submit">حفظ اللابتوب</button></div>
+  </form>
+</section></dialog>
+
+<dialog id="picker" aria-labelledby="photo-title"><section class="dialog-inner">
+  <div class="dialog-head"><h2 id="photo-title">مكتبة الصور</h2><button id="close-picker" type="button" class="outline" aria-label="إغلاق الصور">✕</button></div>
+  <p class="hint">اختر صورة من صور الموقع الحالية.</p>
+  <div id="photo-grid"></div>
+</section></dialog>
+
+<dialog id="delete-dialog" aria-labelledby="delete-title"><section class="dialog-inner">
+  <h2 id="delete-title">حذف اللابتوب؟</h2>
+  <p id="delete-copy"></p>
+  <div class="toolbar"><button id="delete-cancel" class="outline" type="button" autofocus>إلغاء</button><button id="delete-ok" class="danger" type="button">حذف اللابتوب</button></div>
+</section></dialog>
+
+<dialog id="order-dialog" aria-labelledby="order-title"><section class="dialog-inner">
+  <div class="dialog-head"><h2 id="order-title">طلب</h2><button id="close-order" type="button" class="outline" aria-label="إغلاق">✕</button></div>
+  <div id="order-body"></div>
+  <form id="order-status-form" class="fields">
+    <label>حالة الطلب<select name="status">
+      <option value="new">جديد</option>
+      <option value="confirmed">تم التأكيد</option>
+      <option value="delivered">تم التسليم</option>
+      <option value="cancelled">ملغي</option>
+    </select></label>
+    <div class="save-bar"><p id="order-error" class="alert" role="alert" hidden></p><button id="order-save" class="primary" type="submit">حفظ الحالة</button></div>
+  </form>
+</section></dialog>
+
+<noscript><p class="note">فعّل JavaScript في المتصفح لاستخدام لوحة الإدارة.</p></noscript>
+</body></html>
